@@ -112,7 +112,7 @@ function statusText(catalog){
   if(!stamps.length){$('#data-status').textContent='A fonte da grade está indisponível. Nova tentativa automática em 1 minuto.';return;}
   const oldest=new Date(Math.min(...stamps));
   const label=`${dateFmt.format(oldest)} às ${fmt.format(oldest)}`;const missing=(catalog.sources||[]).filter(s=>s.stale).map(s=>s.name).join(" e ");
-  $('#data-status').textContent=catalog.stale?`Atualização parcial${missing?" · "+missing+" indisponível":""} · Última grade em ${label}. Nova tentativa automática.`:`Sincronizado com Rei dos Canais + EmbedTV · ${label} · ${pagesMode()?"Consulta local a cada minuto ? GitHub sincroniza a grade a cada 5 minutos (sujeito a atraso)":"Atualiza a cada minuto"}`;
+  $('#data-status').textContent=catalog.stale?`Atualização parcial${missing?" · "+missing+" indisponível":""} · Última grade em ${label}. Nova tentativa automática.`:`Sincronizado com Rei dos Canais + EmbedTV · ${label} · ${pagesMode()?"Consulta local a cada minuto / GitHub sincroniza a grade a cada 5 minutos (sujeito a atraso)":"Atualiza a cada minuto"}`;
 }
 function unavailable(){
   if(state.sports.length||state.channels.length)return;

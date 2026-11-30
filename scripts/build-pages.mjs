@@ -3,6 +3,7 @@ import path from 'node:path';
 import {createCatalogService} from '../lib/catalog.mjs';
 import {createScoresService} from '../lib/scores.mjs';
 import {createLeagueService,LEAGUES} from '../lib/leagues.mjs';
+import {mergeChannels,mergeEvents} from '../lib/catalog-merge.mjs';
 
 const root=path.resolve(import.meta.dirname,'..'),out=path.join(root,'pages-dist');
 await fs.mkdir(out,{recursive:true});
@@ -15,17 +16,29 @@ await fs.writeFile(path.join(out,'.nojekyll'),'');
 const write=async(file,value)=>{const target=path.join(out,'data',file);await fs.mkdir(path.dirname(target),{recursive:true});await fs.writeFile(target,JSON.stringify(value));};
 const previousURL=process.env.PAGES_URL;
 async function previous(file){
- if(!previousURL)return null;
- try{const r=await fetch(new URL('data/'+file,previousURL.endsWith('/')?previousURL:previousURL+'/'),{signal:AbortSignal.timeout(8000)});return r.ok?await r.json():null;}catch{return null;}
+ if(previousURL)try{const r=await fetch(new URL('data/'+file,previousURL.endsWith('/')?previousURL:previousURL+'/'),{signal:AbortSignal.timeout(8000)});if(r.ok)return await r.json();}catch{}
+ try{return JSON.parse(await fs.readFile(path.join(root,'seed',file),'utf8'));}catch{return null;}
 }
-const catalog=await createCatalogService()();
+const diagnosticFetch=async(url,options)=>{
+ try{const r=await fetch(url,options);if(!r.ok)console.warn('Fonte respondeu HTTP',r.status,new URL(url).hostname);return r;}
+ catch(error){console.warn('Falha na fonte:',new URL(url).hostname,error.cause?.code||error.name);throw error;}
+};
+const catalog=await createCatalogService({fetcher:diagnosticFetch})();
 // Preserve each source independently when it temporarily goes offline.
 if(catalog.stale){
  const old=await previous('catalog.json');
  if(old){for(const name of ['sports','channels']){
-  const available=new Set(catalog.sources.filter(s=>!s.stale).map(s=>s.id));
-  const missing=(old[name]?.data||[]).filter(item=>(item.sources||[item.source||'rdc']).every(s=>!available.has(s)));
-  if(missing.length&&Date.now()-Date.parse(old[name].updated_at)<86400000){catalog[name].data.push(...missing);catalog[name].updated_at=old[name].updated_at;}
+  const failed=new Set(catalog.sources.filter(s=>s.stale).map(s=>s.id));
+  const missing=(old[name]?.data||[]).flatMap(item=>{
+   const embeds=(item.embeds||[]).filter(e=>failed.has(e.source||'rdc'));
+   if(!embeds.length)return [];
+   const source=embeds[0].source||'rdc';
+   return [{...item,id:name==='channels'&&source==='embedtv'?item.id.replace(/^embedtv-/,''):item.id,embeds,source}];
+  });
+  if(missing.length&&Date.now()-Date.parse(old[name].updated_at)<86400000){
+   catalog[name].data=(name==='channels'?mergeChannels:mergeEvents)(catalog[name].data,missing);
+   catalog[name].updated_at=old[name].updated_at;
+  }
  }}
 }
 if(!catalog.channels.updated_at&&!catalog.sports.updated_at)throw Error('As duas fontes falharam e não há grade recente para preservar. A publicação anterior será mantida.');
