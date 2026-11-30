@@ -16,7 +16,7 @@ await fs.writeFile(path.join(out,'.nojekyll'),'');
 const write=async(file,value)=>{const target=path.join(out,'data',file);await fs.mkdir(path.dirname(target),{recursive:true});await fs.writeFile(target,JSON.stringify(value));};
 const previousURL=process.env.PAGES_URL;
 async function previous(file){
- if(previousURL)try{const r=await fetch(new URL('data/'+file,previousURL.endsWith('/')?previousURL:previousURL+'/'),{signal:AbortSignal.timeout(8000)});if(r.ok)return await r.json();}catch{}
+ if(previousURL)try{const r=await fetch(new URL('data/'+file,previousURL.endsWith('/')?previousURL:previousURL+'/'),{signal:AbortSignal.timeout(8000)});if(r.ok){const value=await r.json();if(file!=='catalog.json'||value.channels?.data?.some(c=>(c.embeds||[]).some(e=>e.source==='embedtv')))return value;}}catch{}
  try{return JSON.parse(await fs.readFile(path.join(root,'seed',file),'utf8'));}catch{return null;}
 }
 const diagnosticFetch=async(url,options)=>{
