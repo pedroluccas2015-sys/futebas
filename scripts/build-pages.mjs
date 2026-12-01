@@ -9,7 +9,7 @@ const root=path.resolve(import.meta.dirname,'..'),out=path.join(root,'pages-dist
 await fs.mkdir(out,{recursive:true});
 await fs.cp(path.join(root,'public'),out,{recursive:true});
 await fs.mkdir(path.join(out,'modules'),{recursive:true});
-for(const file of ['leagues.mjs','scores.mjs','catalog.mjs','catalog-merge.mjs','embedtv.mjs','tops.mjs'])await fs.copyFile(path.join(root,'lib',file),path.join(out,'modules',file));
+for(const file of ['leagues.mjs','scores.mjs','catalog.mjs','catalog-merge.mjs','embedtv.mjs','tops.mjs','event-channels.mjs'])await fs.copyFile(path.join(root,'lib',file),path.join(out,'modules',file));
 const html=(await fs.readFile(path.join(root,'app/index-template.html'),'utf8')).replace('<html lang="pt-BR">','<html lang="pt-BR" data-hosting="github-pages">');
 await fs.writeFile(path.join(out,'index.html'),html);
 await fs.writeFile(path.join(out,'.nojekyll'),'');

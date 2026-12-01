@@ -37,5 +37,5 @@ test('retains previous EmbedTV data on a transient outage instead of clearing se
 test('combined catalog preserves its base when EmbedTV is unavailable, then adds its streams on recovery',async()=>{
  let time=now,fail=true;
  const fetcher=async url=>{if(url==='https://embedtv.my/'){if(fail)throw Error('offline');return new Response(html);}return Response.json({success:true,data:url===SOURCE+'/channels'?[{id:'globo',name:'Globo',category:'Canais Abertos',embeds:[{provider:'Servidor',embed_url:'https://rdcanais.org/globorj'}]}]:[]});};
- const get=createCatalogService({fetcher,clock:()=>time,includeTops:false});const a=await get();assert.equal(a.channels.data.length,1);assert.equal(a.stale,true);fail=false;time+=61000;const b=await get();assert.equal(b.stale,false);assert.equal(b.channels.data.length,2);assert.equal(b.sports.data.length,1);assert.equal(b.sources[1].excluded,3);
+ const get=createCatalogService({fetcher,clock:()=>time,includeTops:false,includeEventChannels:false});const a=await get();assert.equal(a.channels.data.length,1);assert.equal(a.stale,true);fail=false;time+=61000;const b=await get();assert.equal(b.stale,false);assert.equal(b.channels.data.length,2);assert.equal(b.sports.data.length,1);assert.equal(b.sources[1].excluded,3);
 });
