@@ -16,7 +16,7 @@ export async function fetchFutebas(input,options={}){
    const live=await catalogService();
    const imported=(items,channels=false)=>(items||[]).map(x=>({...x,id:channels?x.id.replace(/^embedtv-/,''):x.id,source:'embedtv',embeds:(x.embeds||[]).filter(e=>e.source==='embedtv')})).filter(x=>x.embeds.length);
    if(!live.channels.stale)snapshot.channels={...live.channels,data:mergeChannels(live.channels.data,imported(snapshot.channels.data,true))};
-   if(!live.sports.stale)snapshot.sports={...live.sports,data:mergeEvents(live.sports.data,imported(snapshot.sports.data))};
+   if(!live.sports.stale)snapshot.sports={...live.sports,data:mergeEvents(live.sports.data,[...imported(snapshot.sports.data).map(e=>({...e,tops_url:undefined})),...snapshot.sports.data.filter(e=>e.tops_url).map(e=>({...e,source:"tops",embeds:[],source_url:e.tops_url}))])};
    const source=snapshot.sources?.find(s=>s.id==='rdc');
    if(source){source.stale=live.stale;source.updated_at=live.channels.updated_at;}
    snapshot.stale=snapshot.sources?.some(s=>s.stale)||false;
