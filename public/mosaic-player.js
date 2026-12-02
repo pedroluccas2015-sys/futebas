@@ -9,7 +9,9 @@ function sourceURL(value) {
   }
 }
 
-export function mountPlayer(container, game, audible, providerIndex, renderSuspended) {
+// Each panel owns its media node for its entire lifetime. Resizing, selecting
+// audio and refreshing the schedule must never reload a running broadcast.
+export function mountPlayer(container, game, audible, providerIndex = 0) {
   const embed = game.embeds?.[providerIndex];
   const url = sourceURL(embed?.embed_url);
   if (!url) {
@@ -52,29 +54,20 @@ export function mountPlayer(container, game, audible, providerIndex, renderSuspe
     };
   }
 
-  let currentAudio;
-  function setAudible(value) {
-    if (currentAudio === value) return;
-    currentAudio = value;
-    // Cross-origin players can keep making sound even with autoplay disabled.
-    // Removing their browsing context stops playback before another tile starts.
-    if (!value) {
-      container.replaceChildren(renderSuspended());
-      return;
-    }
-    const frame = document.createElement('iframe');
-    frame.title = title;
-    configurePlayerSandbox(frame, embed, url);
-    frame.allowFullscreen = true;
-    frame.referrerPolicy = embed.referrer_policy === 'no-referrer' ? 'no-referrer' : 'strict-origin-when-cross-origin';
-    frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
-    frame.src = url.href;
-    container.replaceChildren(frame);
-  }
-  setAudible(audible);
+  const frame = document.createElement('iframe');
+  frame.title = title;
+  configurePlayerSandbox(frame, embed, url);
+  frame.allowFullscreen = true;
+  frame.referrerPolicy = embed.referrer_policy === 'no-referrer' ? 'no-referrer' : 'strict-origin-when-cross-origin';
+  // Permissions Policy only controls automatic starts. These providers retain
+  // control of their own mute buttons after the viewer starts playback.
+  const permissions = value => (value ? "autoplay" : "autoplay 'none'") + '; encrypted-media; fullscreen; picture-in-picture';
+  frame.allow = permissions(audible);
+  frame.src = url.href;
+  container.replaceChildren(frame);
   return {
-    audioMode: 'selected-only',
-    setAudible,
-    dispose() { container.replaceChildren(); }
+    audioMode: 'manual',
+    setAudible(value) { frame.allow = permissions(value); },
+    dispose() { frame.remove(); }
   };
 }
