@@ -374,6 +374,7 @@ body:has(.mx-stage.has-enlarged) { overflow: hidden; }
     overflow: auto;
     overscroll-behavior: contain;
   }
+  .mx-layout:has(.mx-empty) .mx-panel { order: 0; }
   .mx-panel-open .mx-panel { display: block; }
   .mx-panel-head h2 { font-size: 21px; }
   .mx-selection { gap: 4px; margin: 6px 0; }

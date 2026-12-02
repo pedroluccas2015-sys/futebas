@@ -76,6 +76,12 @@ export function createMosaic(root, {title, time, status, eventDate}) {
     draw();
   }
 
+  const audioHelp = get('.mx-audio-help');
+  if (landscape.matches) audioHelp.open = false;
+  landscape.addEventListener?.('change', ({matches}) => {
+    if (matches) audioHelp.open = false;
+    else if (document.fullscreenElement === root) void document.exitFullscreen().catch(() => {});
+  });
   setPanel(true);
   gamesToggle.onclick = () => {
     setPanel(!root.classList.contains('mx-panel-open'));
