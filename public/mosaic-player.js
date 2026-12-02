@@ -1,4 +1,4 @@
-import { PLAYER_SANDBOX } from './player-policy.js';
+import { configurePlayerSandbox } from './player-policy.js?v=2';
 
 function sourceURL(value) {
   try {
@@ -56,7 +56,7 @@ export function mountPlayer(container, game, audible, providerIndex = 0) {
 
   const frame = document.createElement('iframe');
   frame.title = title;
-  frame.setAttribute('sandbox', PLAYER_SANDBOX);
+  configurePlayerSandbox(frame, embed, url);
   frame.allowFullscreen = true;
   frame.referrerPolicy = embed.referrer_policy === 'no-referrer' ? 'no-referrer' : 'strict-origin-when-cross-origin';
   // Permissions Policy only controls automatic starts. These providers retain

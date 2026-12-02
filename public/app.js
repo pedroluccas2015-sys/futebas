@@ -1,7 +1,7 @@
-import {createMosaic} from './mosaic.js';
+import {createMosaic} from './mosaic.js?v=crests-2';
 import {fetchFutebas,pagesMode} from './github-transport.js';
-import {PLAYER_SANDBOX} from './player-policy.js';
-import {createLeagueView} from './leagues-ui.js?v=16';
+import {configurePlayerSandbox} from './player-policy.js?v=2';
+import {createLeagueView} from './leagues-ui.js?v=17';
 import {waitForEventStart} from './event-start.js';
 import {selectHighlights} from './catalog-ui.js?v=active-14';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -30,8 +30,37 @@ function title(e){return e.title||e.name||'Transmissão';}
 function find(k){return [...state.sports,...state.channels].find(e=>key(e)===k);}
 function toast(msg){$('#toast').textContent=msg;$('#toast').classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').classList.remove('visible'),2400);}
 function save(k){state.favorites.has(k)?state.favorites.delete(k):state.favorites.add(k);let persistent=true;try{localStorage.setItem('futebas-favorites',JSON.stringify([...state.favorites]));}catch{persistent=false;}render();renderHero();updatePlayerSave();toast(persistent?(state.favorites.has(k)?'Adicionado à sua lista':'Removido da sua lista'):'Lista atualizada nesta sessão.');}
-function crest(t){if(!t)return '';const src=safeURL(t.logo);return src?`<img src="${escape(src)}" alt="Escudo ${escape(t.name)}" loading="lazy" data-fallback="${escape((t.name||'FC').slice(0,3).toUpperCase())}">`:`<span class="fallback-crest">${escape((t.name||'FC').slice(0,3).toUpperCase())}</span>`;}
-document.addEventListener('error',e=>{if(e.target instanceof HTMLImageElement){if(e.target.classList.contains("event-poster")){e.target.remove();return;}const s=document.createElement('span');s.className='fallback-crest';s.textContent=e.target.dataset.fallback||'TV';e.target.replaceWith(s);}},true);
+function crest(team) {
+  if (!team) return '';
+  const label = escape((team.name || 'FC').slice(0, 3).toUpperCase());
+  if (!team.logo) return `<span class="fallback-crest">${label}</span>`;
+  const alternates = team.logoAlternates?.length
+    ? ` data-crest-alternates="${escape(JSON.stringify(team.logoAlternates))}"` : '';
+  return `<img src="${escape(team.logo)}" alt="Escudo ${escape(team.name)}" loading="lazy" data-fallback="${label}"${alternates}>`;
+}
+document.addEventListener('error', event => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement)) return;
+  if (image.classList.contains('event-poster')) {
+    image.remove();
+    return;
+  }
+  if (image.dataset.crestAlternates) {
+    const [next, ...remaining] = JSON.parse(image.dataset.crestAlternates);
+    if (remaining.length) image.dataset.crestAlternates = JSON.stringify(remaining);
+    else delete image.dataset.crestAlternates;
+    image.src = next;
+    return;
+  }
+  if (!image.dataset.fallback && image.closest('.league-team')) {
+    image.remove();
+    return;
+  }
+  const fallback = document.createElement('span');
+  fallback.className = 'fallback-crest';
+  fallback.textContent = image.dataset.fallback || 'TV';
+  image.replaceWith(fallback);
+}, true);
 function card(e){const saved=state.favorites.has(key(e));const saveButton=`<button class="save-button ${saved?'saved':''}" data-save="${escape(key(e))}" aria-label="${saved?'Remover':'Adicionar'} ${escape(title(e))} ${saved?'da':'à'} minha lista" aria-pressed="${saved}">${saved?'✓':'+'}</button>`;
 if(e.kind==='channel')return `<article class="card channel-card">${saveButton}<button class="card-main" data-play="${escape(key(e))}" aria-label="Assistir ${escape(title(e))}"><div class="channel-art" data-channel="${escape(e.id)}">${e.logo_url&&safeURL(e.logo_url)?`<img src="${escape(safeURL(e.logo_url))}" alt="${escape(title(e))}" loading="lazy">`:`<span class="channel-word">${escape(title(e))}</span>`}</div><div class="card-info"><h3>${escape(title(e))}</h3>${e.epg?.current?.title?`<p class="channel-now">${escape(e.epg.current.title)}</p>`:""}<div class="card-bottom"><span>${escape(e.category)}</span><span class="provider-tag">▶ Assistir</span></div></div></button></article>`;
 return `<article class="card">${saveButton}<button class="card-main" data-play="${escape(key(e))}" aria-label="Ver transmissão ${escape(title(e))}"><div class="match-art" style="--tint:${/^#[a-f0-9]{6}$/i.test(e.tint)?e.tint:'#17452e'}">${safeURL(e.poster)?`<img class="event-poster" src="${escape(safeURL(e.poster))}" alt="" loading="lazy">`:""}<span class="badge ${e.status==='live'?'live':''}">${escape(status(e))}</span>${e.category==='UFC/MMA'?'<span class="ufc-art">UFC</span>':`${crest(e.teams?.home)}<span class="versus">×</span>${crest(e.teams?.away)}`}<span class="art-label">${escape(e.competition||e.category)}</span><span class="match-time">${escape(time(e))}</span><span class="play-hover"><span>▶</span></span></div><div class="card-info"><span>${escape(e.competition||e.category)}</span><h3>${escape(title(e))}</h3><div class="card-bottom"><span>${escape(date(e))} · ${escape(time(e))}</span><span class="provider-tag">${escape(e.embeds?.[0]?.provider||(e.tops_url?'Canais Tops ↗':'Consultar canais'))} ↗</span></div></div></button></article>`;}
@@ -73,7 +102,8 @@ async function mountEmbed(){
   const item=state.selected;if(!item)return;
   const generation=++playerGeneration;
   const index=Number($('#provider').value)||0;
-  const original=safeURL(item.embeds?.[index]?.embed_url);
+  const embed=item.embeds?.[index];
+  const original=safeURL(embed?.embed_url);
   if(!original && item.tops_url){$('#player-container').innerHTML='<div class="player-message"><strong>Servidores no Canais Tops</strong>Use o link abaixo para escolher o servidor na página da partida.</div>';$('#player-note').textContent='O Canais Tops disponibiliza esses servidores na própria página.';return;}
   if(!original){$('#player-container').innerHTML='<div class="player-message"><strong>Transmissão indisponível</strong>Consulte a página de origem ou escolha outro servidor.</div>';return;}
   $('#player-container').innerHTML='<div class="player-message">Conectando à transmissão…</div>';
@@ -85,9 +115,9 @@ async function mountEmbed(){
     if(result.error)warning=result.error+' ';
   }catch{warning=pagesMode()?'':'A consulta ao servidor demorou. ';}
   if(generation!==playerGeneration||state.selected!==item)return;
-  const frame=document.createElement('iframe');frame.setAttribute('sandbox',PLAYER_SANDBOX);frame.src=url;frame.title='Transmissão: '+title(item);
+  const frame=document.createElement('iframe');configurePlayerSandbox(frame,embed,url);frame.src=url;frame.title='Transmissão: '+title(item);
   frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;
-  frame.referrerPolicy=item.embeds?.[index]?.referrer_policy==='no-referrer'?'no-referrer':'strict-origin-when-cross-origin';
+  frame.referrerPolicy=embed?.referrer_policy==='no-referrer'?'no-referrer':'strict-origin-when-cross-origin';
   $('#player-container').replaceChildren(frame);
   $('#player-note').textContent=warning+'Se o canal não abrir, use Outro servidor ou selecione uma transmissão acima. O vídeo é fornecido por um player externo.';
 }
@@ -108,7 +138,27 @@ function ingest(data,type){if(!Array.isArray(data)||data.some(x=>!x||typeof x.id
 function updateFilters(){const options=[...new Set(state.sports.map(e=>e.competition).filter(Boolean))];$('#competition').innerHTML='<option value="all">Todos os campeonatos</option>'+options.map(c=>`<option>${escape(c)}</option>`).join('');if(!options.includes(state.competition))state.competition='all';$('#competition').value=state.competition;const categories=[...new Set([...state.channels,...state.sports].map(e=>e.category).filter(Boolean))];const known=new Set($$('[data-category]').map(e=>e.dataset.category));categories.filter(c=>!known.has(c)).forEach(c=>{const b=document.createElement('button');b.dataset.category=c;b.textContent=c;$('#chips').append(b);});}
 let lastAttempt=0;let clubLogos={};let playerGeneration=0;
 const TEAM_LOGOS={'sao paulo':2026,'vasco da gama':3454,'athletico-pr':3458,'palmeiras':2029,'botafogo':6086,'chapecoense':9318,'atletico mineiro':7632,'coritiba':3456,'atlanta united':18418,'inter miami':20232,'america mineiro':6154,'operario pr':18187,'ceara':9969,'juventude':6270};
-function enrichTeams(events){return events.map(e=>{let teams=e.teams;if(!teams&&e.category==='Futebol'){const names=String(e.title||'').split(/\s+x\s+/i);if(names.length===2)teams={home:{name:names[0]},away:{name:names[1]}};}return {...e,teams:teams?Object.fromEntries(Object.entries(teams).map(([side,t])=>[side,{...t,logo:clubLogos[normalized(t?.name)]||(TEAM_LOGOS[normalized(t?.name)]?`assets/${TEAM_LOGOS[normalized(t.name)]}.png`:t?.logo)}])):null};});}
+function enrichTeams(events) {
+  return events.map(event => {
+    let teams = event.teams;
+    if (!teams && event.category === 'Futebol') {
+      const names = String(event.title || '').split(/\s+(?:x|vs\.?)\s+/i);
+      if (names.length === 2) teams = {home: {name: names[0]}, away: {name: names[1]}};
+    }
+    if (!teams) return {...event, teams: null};
+    const entries = Object.entries(teams).map(([side, team]) => {
+      const name = normalized(team?.name).trim();
+      const known = event.category === 'Futebol' && Object.hasOwn(clubLogos, name) ? clubLogos[name] : '';
+      const id = event.category === 'Futebol' ? (/^assets\/(?:clubs\/)?(\d+)\.png$/.exec(known)?.[1] ||
+        (Object.hasOwn(TEAM_LOGOS, name) ? TEAM_LOGOS[name] : null)) : null;
+      const espn = id ? `https://a.espncdn.com/i/teamlogos/soccer/500/${id}.png` : '';
+      const candidates = [known, team?.logo, ...(team?.logoAlternates || []), espn];
+      const [logo, ...logoAlternates] = [...new Set(candidates.map(safeURL).filter(Boolean))];
+      return [side, {...team, logo, logoAlternates}];
+    });
+    return {...event, teams: Object.fromEntries(entries)};
+  });
+}
 function storeCatalog(){try{localStorage.setItem('futebas-live-catalog-merged-v1',JSON.stringify({sports:state.sports,channels:state.channels,updated:state.updated}));}catch{}}
 function statusText(catalog){
   const stamps=[catalog.sports.updated_at,catalog.channels.updated_at].filter(Boolean).map(x=>new Date(x));
@@ -143,7 +193,7 @@ async function refresh(){
 }
 $('#refresh').onclick=refresh;
 async function init(){
-  try{clubLogos=await fetch(new URL("club-logos.json",document.baseURI)).then(r=>r.json());}catch{}
+  try{clubLogos=await fetch(new URL("club-logos.json?v=2",document.baseURI)).then(r=>r.json());}catch{}
   // Only restore a previously fetched live catalog. Never use the development snapshot.
   try{const cache=JSON.parse(localStorage.getItem('futebas-live-catalog-merged-v1'));if(cache&&Date.now()-Date.parse(cache.updated)<86400000){state.sports=enrichTeams(ingest(cache.sports,'event'));state.channels=ingest(cache.channels,'channel');state.updated=cache.updated;}}catch{}
   const hash=location.hash.slice(1);if(['inicio','jogos','canais','agenda','lista','classificacoes','mosaico'].includes(hash))state.view=hash;

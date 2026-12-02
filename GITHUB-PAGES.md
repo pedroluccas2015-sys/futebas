@@ -16,7 +16,7 @@ Este repositório preserva o código da versão publicada do Futebas e adiciona 
 - Com a página aberta, o Rei dos Canais também é consultado diretamente a cada minuto. O EmbedTV depende da coleta do GitHub porque não permite consultas entre sites pelo navegador. A pasta `seed/` contém uma coleta real datada para recuperar a primeira publicação se uma das fontes falhar; ela expira em 24 horas e nunca é apresentada como dados recém-consultados.
 - Placares, classificações e rodadas tentam consultar a API pública da ESPN pelo navegador, com fallback para os dados coletados na publicação. Dados sem cobertura permanecem sem placar.
 - Em falha parcial das fontes, o coletor tenta preservar dados da publicação anterior por até 24 horas. Se nenhuma grade recente puder ser obtida, o fluxo falha sem substituir a publicação anterior.
-- Players mantêm bloqueio de novas abas e navegação externa. Um servidor externo que exige popups ou está indisponível pode falhar. O repositório e a hospedagem não garantem a disponibilidade das transmissões.
+- O player do Rei dos Canais abre sem sandbox nos domínios configurados. Os demais players mantêm o bloqueio de novas abas e navegação externa. O repositório e a hospedagem não garantem a disponibilidade das transmissões.
 
 ## Conferir antes de publicar
 

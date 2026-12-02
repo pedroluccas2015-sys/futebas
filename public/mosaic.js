@@ -1,4 +1,4 @@
-import {mountPlayer} from './mosaic-player.js';
+import {mountPlayer} from './mosaic-player.js?v=2';
 
 function node(tag, cls, label) {
   const el = document.createElement(tag);
@@ -76,7 +76,12 @@ export function createMosaic(root, {title, time, status, eventDate}) {
     const logos = node('div','mx-logos');
     for (const team of [game.teams?.home, game.teams?.away]) {
       if (team?.logo && /^https?:\/\//i.test(team.logo)) {
-        const img = node('img'); img.src = team.logo; img.alt = team.name || ''; logos.append(img);
+        const img = node('img');
+        img.alt = team.name || '';
+        img.dataset.fallback = (team.name || 'FC').slice(0, 3).toUpperCase();
+        if (team.logoAlternates?.length) img.dataset.crestAlternates = JSON.stringify(team.logoAlternates);
+        img.src = team.logo;
+        logos.append(img);
       } else logos.append(node('b','',(team?.name || game.category || 'TV').slice(0,3).toUpperCase()));
     }
     el.append(logos, node('small','',time(game) + ' · ' + status(game)));
