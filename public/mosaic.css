@@ -151,10 +151,10 @@
   overscroll-behavior: contain;
 }
 .mx-option {
-  display: flex;
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr) auto;
   width: 100%;
   align-items: center;
-  justify-content: space-between;
   text-align: start;
   gap: 8px;
   min-height: 42px;
@@ -265,10 +265,19 @@
 }
 .mx-size[hidden] { display:none; }
 .mx-search label { display:grid; gap:7px; font-size:13px; font-weight:650; }
-.mx-option {display:grid;grid-template-columns:1fr auto;gap:3px 8px;}
-.mx-option strong {grid-column:1;}
-.mx-option small {grid-row:2;grid-column:1;}
-.mx-option span {grid-column:2;grid-row:1 / span 2;color:var(--mx-bright);font-size:18px;}
+.mx-option-crests { display: flex; align-items: center; gap: 4px; }
+.mx-option-crests > :is(img, b, .fallback-crest) {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 25px;
+  flex: none;
+  object-fit: contain;
+  font-size: 8px;
+}
+.mx-option-info { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.mx-option-meta time { font-weight: 700; color: #e7efe9; }
+.mx-option-mark { color: var(--mx-bright); font-size: 18px; }
 .mx-tile .mx-caption {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
 .mx-caption select {max-width:100%;padding:4px 6px;background:#22332a;color:#fff;border:1px solid var(--mx-edge);border-radius:4px;}
 .mx-stage.has-enlarged { isolation: auto; }

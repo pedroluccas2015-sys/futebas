@@ -49,10 +49,21 @@ export function createMosaic(root, {title, time, status, eventDate}) {
       const name = title(game);
       if (!fold(name + ' ' + (game.competition || '')).includes(query)) continue;
       const chosen = picked.has(game.id);
-      const opt = button('', (chosen ? 'Remover ' : 'Adicionar ') + name, () => toggle(game), chosen);
+      const start = eventDate(game);
+      const hasStart = !isNaN(start);
+      const startLabel = hasStart ? 'Início às ' + time(game) : 'Início a confirmar';
+      const opt = button('', (chosen ? 'Remover ' : 'Adicionar ') + name + '. ' + startLabel, () => toggle(game), chosen);
       opt.className = 'mx-option';
       opt.disabled = !chosen && picked.size === 6;
-      opt.append(node('strong', '', name), node('small', '', status(game) + ' · ' + time(game)), node('span','',chosen ? '✓' : '+'));
+      const info = node('span', 'mx-option-info');
+      const kickoff = node(hasStart ? 'time' : 'span', '', startLabel);
+      if (hasStart) kickoff.dateTime = start.toISOString();
+      const meta = node('small', 'mx-option-meta');
+      meta.append(kickoff, document.createTextNode(' · ' + status(game)));
+      info.append(node('strong', '', name), meta);
+      const toggleMark = node('span', 'mx-option-mark', chosen ? '✓' : '+');
+      toggleMark.setAttribute('aria-hidden', 'true');
+      opt.append(teamCrests(game, true), info, toggleMark);
       list.append(opt);
     }
     if (!list.childElementCount) list.append(node('p','mx-hint',query ? 'Nenhum jogo encontrado.' : 'Aguardando jogos com transmissão na grade.'));
@@ -97,20 +108,27 @@ export function createMosaic(root, {title, time, status, eventDate}) {
     draw();
   }
 
-  function preview(game) {
-    const el = node('div','mx-preview');
-    const logos = node('div','mx-logos');
+  function teamCrests(game, miniature = false) {
+    const logos = node(miniature ? 'span' : 'div', miniature ? 'mx-option-crests' : 'mx-logos');
+    if (miniature) logos.setAttribute('aria-hidden', 'true');
     for (const team of [game.teams?.home, game.teams?.away]) {
+      if (miniature && !team) continue;
       if (team?.logo && /^https?:\/\//i.test(team.logo)) {
         const img = node('img');
-        img.alt = team.name || '';
+        img.alt = miniature ? '' : team.name || '';
+        if (miniature) img.loading = 'lazy';
         img.dataset.fallback = (team.name || 'FC').slice(0, 3).toUpperCase();
         if (team.logoAlternates?.length) img.dataset.crestAlternates = JSON.stringify(team.logoAlternates);
         img.src = team.logo;
         logos.append(img);
       } else logos.append(node('b','',(team?.name || game.category || 'TV').slice(0,3).toUpperCase()));
     }
-    el.append(logos, node('small','',time(game) + ' · ' + status(game)));
+    return logos;
+  }
+
+  function preview(game) {
+    const el = node('div','mx-preview');
+    el.append(teamCrests(game), node('small','',time(game) + ' · ' + status(game)));
     return el;
   }
 
