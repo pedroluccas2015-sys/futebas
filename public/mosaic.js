@@ -1,4 +1,4 @@
-import {mountPlayer} from './mosaic-player.js?v=2';
+import {mountPlayer} from './mosaic-player.js?v=audio-1';
 
 function node(tag, cls, label) {
   const el = document.createElement(tag);
@@ -71,7 +71,7 @@ export function createMosaic(root, {title, time, status, eventDate}) {
     draw();
   }
 
-  function preview(game) {
+  function preview(game, suspended = false) {
     const el = node('div','mx-preview');
     const logos = node('div','mx-logos');
     for (const team of [game.teams?.home, game.teams?.away]) {
@@ -85,6 +85,7 @@ export function createMosaic(root, {title, time, status, eventDate}) {
       } else logos.append(node('b','',(team?.name || game.category || 'TV').slice(0,3).toUpperCase()));
     }
     el.append(logos, node('small','',time(game) + ' · ' + status(game)));
+    if (suspended) el.append(node('small','mx-suspended','Pausado · selecione o som'));
     return el;
   }
 
@@ -97,7 +98,14 @@ export function createMosaic(root, {title, time, status, eventDate}) {
     get('.mx-count').textContent = picked.size + ' / 6';
     const rows = get('.mx-selection');
     rows.replaceChildren();
-    let manual = false;
+    // Silence the previous tile before mounting or unmuting the selected one.
+    for (const [id, tile] of tiles) {
+      if (id !== sound && tile.audible) {
+        tile.player?.setAudible(false);
+        tile.audible = false;
+      }
+    }
+    let suspended = false;
     for (const [id, game] of picked) {
       let tile = tiles.get(id);
       if (!tile) {
@@ -118,14 +126,18 @@ export function createMosaic(root, {title, time, status, eventDate}) {
         }
       }
       tile.el.classList.toggle('is-focus', focused === id);
-      if (playing && !tile.player) tile.player = mountPlayer(tile.screen, game, sound === id, tile.provider);
-      if (!playing) {
-        tile.player?.dispose(); tile.player = null;
+      if (playing) {
+        const audible = sound === id;
+        if (!tile.player) tile.player = mountPlayer(tile.screen, game, audible, tile.provider, () => preview(game, true));
+        else if (tile.audible !== audible) tile.player.setAudible(audible);
+        tile.audible = audible;
+        suspended ||= !audible && tile.player.audioMode === 'selected-only';
+      } else {
+        tile.player?.dispose();
+        tile.player = null;
+        tile.audible = false;
         tile.screen.replaceChildren(preview(game));
       }
-      if (tile.player && tile.audible !== (sound === id)) tile.player.setAudible(sound === id);
-      tile.audible = sound === id;
-      manual ||= tile.player?.audioMode === 'manual';
       const row = node('div','mx-row'), actions = node('div','mx-actions');
       const name = title(game);
       actions.append(
@@ -143,7 +155,7 @@ export function createMosaic(root, {title, time, status, eventDate}) {
     const start = get('.mx-start');
     start.disabled = picked.size < 2;
     start.textContent = playing ? 'Parar transmissões' : 'Reproduzir mosaico';
-    get('.mx-hint').textContent = manual ? 'Players externos podem exigir um toque em ▶. Nos que têm áudio manual, silencie os demais pelo alto-falante do próprio vídeo.' : '';
+    get('.mx-hint').textContent = suspended ? 'Players externos sem controle de áudio ficam pausados até você selecionar o som deles.' : '';
     options();
   }
 
