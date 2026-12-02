@@ -11,13 +11,13 @@ export async function fetchFutebas(input,options={}){
   const snapshot=await snapshotResponse.json();
   try{
    const {createCatalogService}=await import('./modules/catalog.mjs');
-   const {mergeChannels,mergeEvents}=await import('./modules/catalog-merge.mjs');
+   const {mergeChannels,mergeEvents}=await import('./modules/catalog-merge.mjs?v=event-order-1');
    catalogService??=createCatalogService({includeEmbedTV:false});
    const live=await catalogService();
    const imported=(items,channels=false)=>(items||[]).map(x=>({...x,id:channels?x.id.replace(/^embedtv-/,''):x.id,source:'embedtv',embeds:(x.embeds||[]).filter(e=>e.source==='embedtv')})).filter(x=>x.embeds.length);
    if(!live.channels.stale)snapshot.channels={...live.channels,data:mergeChannels(live.channels.data,imported(snapshot.channels.data,true))};
    const directory=snapshot.sports.data.flatMap(e=>e.embeds.filter(p=>p.source==='embedcanais').map(p=>({name:p.provider.replace(/^Embed Canais · /,''),embed_url:p.embed_url})));
-   const {attachEventChannels}=await import('./modules/event-channels.mjs');
+   const {attachEventChannels}=await import('./modules/event-channels.mjs?v=event-order-1');
    if(!live.sports.stale)snapshot.sports={...live.sports,data:attachEventChannels(mergeEvents(live.sports.data,[...imported(snapshot.sports.data).map(e=>({...e,tops_url:undefined})),...snapshot.sports.data.filter(e=>e.tops_url).map(e=>({...e,source:"tops",embeds:(e.embeds||[]).filter(p=>p.source==="tops").slice(0,1),source_url:e.tops_url}))]),directory)};
    const source=snapshot.sources?.find(s=>s.id==='rdc');
    if(source){source.stale=live.stale;source.updated_at=live.channels.updated_at;}

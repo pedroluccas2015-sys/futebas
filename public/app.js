@@ -1,5 +1,5 @@
 import {createMosaic} from './mosaic.js?v=crests-2';
-import {fetchFutebas,pagesMode} from './github-transport.js';
+import {fetchFutebas,pagesMode} from './github-transport.js?v=event-order-1';
 import {configurePlayerSandbox} from './player-policy.js?v=2';
 import {createLeagueView} from './leagues-ui.js?v=17';
 import {waitForEventStart} from './event-start.js';
@@ -159,7 +159,7 @@ function enrichTeams(events) {
     return {...event, teams: Object.fromEntries(entries)};
   });
 }
-function storeCatalog(){try{localStorage.setItem('futebas-live-catalog-merged-v1',JSON.stringify({sports:state.sports,channels:state.channels,updated:state.updated}));}catch{}}
+function storeCatalog(){try{localStorage.setItem('futebas-live-catalog-merged-v2',JSON.stringify({sports:state.sports,channels:state.channels,updated:state.updated}));}catch{}}
 function statusText(catalog){
   const stamps=[catalog.sports.updated_at,catalog.channels.updated_at].filter(Boolean).map(x=>new Date(x));
   if(!stamps.length){$('#data-status').textContent='A fonte da grade está indisponível. Nova tentativa automática em 1 minuto.';return;}
@@ -195,7 +195,7 @@ $('#refresh').onclick=refresh;
 async function init(){
   try{clubLogos=await fetch(new URL("club-logos.json?v=2",document.baseURI)).then(r=>r.json());}catch{}
   // Only restore a previously fetched live catalog. Never use the development snapshot.
-  try{const cache=JSON.parse(localStorage.getItem('futebas-live-catalog-merged-v1'));if(cache&&Date.now()-Date.parse(cache.updated)<86400000){state.sports=enrichTeams(ingest(cache.sports,'event'));state.channels=ingest(cache.channels,'channel');state.updated=cache.updated;}}catch{}
+  try{const cache=JSON.parse(localStorage.getItem('futebas-live-catalog-merged-v2'));if(cache&&Date.now()-Date.parse(cache.updated)<86400000){state.sports=enrichTeams(ingest(cache.sports,'event'));state.channels=ingest(cache.channels,'channel');state.updated=cache.updated;}}catch{}
   const hash=location.hash.slice(1);if(['inicio','jogos','canais','agenda','lista','classificacoes','mosaico'].includes(hash))state.view=hash;
   $('#today').textContent=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'long',day:'numeric',month:'long'}).format(new Date());
   updateFilters();renderHero();render();$('#data-status').textContent='Consultando a grade atual das fontes…';
