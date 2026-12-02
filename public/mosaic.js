@@ -20,8 +20,15 @@ function button(label, hint, action, pressed) {
 export function createMosaic(root, {title, time, status, eventDate}) {
   root.innerHTML = `
     <div class="mx-heading"><span class="eyebrow">SALA DE TRANSMISSÃO</span><h1>Mosaico</h1><p>Escolha de dois a seis jogos para assistir lado a lado.</p></div>
+    <div class="mx-compact-tools">
+      <button type="button" data-view="inicio" aria-label="Voltar ao início">‹ Início</button>
+      <strong>Mosaico</strong>
+      <button type="button" class="mx-fullscreen" aria-label="Tela cheia">⛶</button>
+      <button type="button" class="mx-games-toggle" aria-controls="mx-game-panel" aria-expanded="true">Jogos</button>
+      <button type="button" class="mx-compact-play"></button>
+    </div>
     <div class="mx-layout"><div class="mx-stage"></div>
-    <aside class="mx-panel"><div class="mx-panel-head"><h2>Suas telas</h2><span class="mx-count"></span></div>
+    <aside id="mx-game-panel" class="mx-panel"><div class="mx-panel-head"><h2>Jogos escolhidos</h2><span class="mx-count"></span></div>
     <div class="mx-selection"></div><label class="mx-size" hidden>Tamanho do jogo principal <input type="range" min="48" max="78" value="62"></label>
     <button type="button" class="mx-start"></button>
     <details class="mx-audio-help" open>
@@ -37,9 +44,45 @@ export function createMosaic(root, {title, time, status, eventDate}) {
     <div class="mx-options"></div></aside></div>`;
   const get = selector => root.querySelector(selector);
   const stage = get('.mx-stage'), search = get('.mx-search input'), size = get('.mx-size input');
+  const landscape = window.matchMedia('(orientation: landscape) and (max-height: 600px) and (max-width: 1200px)');
+  const gamesToggle = get('.mx-games-toggle'), compactPlay = get('.mx-compact-play');
+  const start = get('.mx-start');
   const picked = new Map(), tiles = new Map();
   let games = [], active = false, playing = false, focused = null, enlarged = null;
   const fold = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+  function setPanel(open) {
+    root.classList.toggle('mx-panel-open', open);
+    gamesToggle.setAttribute('aria-expanded', String(open));
+  }
+
+  async function enterFullscreen() {
+    if (!landscape.matches || root.hidden || document.fullscreenElement || !root.requestFullscreen) return;
+    try {
+      await root.requestFullscreen();
+      if (root.hidden && document.fullscreenElement === root) await document.exitFullscreen();
+    } catch {
+      // The compact layout still fills the viewport when fullscreen is unavailable.
+    }
+  }
+
+  function togglePlayback() {
+    if (picked.size < 2) return;
+    playing = !playing;
+    if (landscape.matches) {
+      setPanel(!playing);
+      if (playing) void enterFullscreen();
+    }
+    draw();
+  }
+
+  setPanel(true);
+  gamesToggle.onclick = () => {
+    setPanel(!root.classList.contains('mx-panel-open'));
+    void enterFullscreen();
+  };
+  get('.mx-fullscreen').onclick = enterFullscreen;
+  start.onclick = compactPlay.onclick = togglePlayback;
 
   function options() {
     const list = get('.mx-options');
@@ -101,7 +144,10 @@ export function createMosaic(root, {title, time, status, eventDate}) {
       picked.delete(game.id);
       removeTile(game.id);
       if (focused === game.id) focused = null;
-      if (picked.size < 2) playing = false;
+      if (picked.size < 2) {
+        playing = false;
+        setPanel(true);
+      }
     } else if (picked.size < 6) {
       picked.set(game.id, game);
     }
@@ -190,16 +236,17 @@ export function createMosaic(root, {title, time, status, eventDate}) {
           draw();
         }, main)
       );
-      row.append(node('strong','mx-row-name',name),actions); rows.append(row);
+      row.append(teamCrests(game, true), node('strong','mx-row-name',name), actions);
+      rows.append(row);
     }
     if (!picked.size) {
       const empty = node('div','mx-empty');
       empty.append(node('h2','','Monte seu mosaico'),node('p','','Selecione os jogos na lista para distribuir as telas.'));
       stage.append(empty);
     }
-    const start = get('.mx-start');
-    start.disabled = picked.size < 2;
+    start.disabled = compactPlay.disabled = picked.size < 2;
     start.textContent = playing ? 'Parar transmissões' : 'Reproduzir mosaico';
+    compactPlay.textContent = playing ? 'Parar' : 'Reproduzir';
     options();
   }
 
@@ -211,12 +258,17 @@ export function createMosaic(root, {title, time, status, eventDate}) {
   });
   search.oninput = options;
   size.oninput = () => stage.style.setProperty('--mx-focus-width', size.value+'%');
-  get('.mx-start').onclick = () => {playing = !playing; draw();};
   return {
+    enterFullscreen,
     update(visible, events) {
       root.hidden = !visible;
       if (!visible) {
-        if (active) {playing=false; for (const id of tiles.keys()) removeTile(id);}
+        if (active) {
+          playing = false;
+          setPanel(true);
+          for (const id of tiles.keys()) removeTile(id);
+          if (document.fullscreenElement === root) void document.exitFullscreen().catch(() => {});
+        }
         active = false; return;
       }
       games = events.filter(e=>e.status!=='finished' && e.embeds?.length).sort((a,b)=>

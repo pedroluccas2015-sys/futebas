@@ -1,4 +1,4 @@
-import {createMosaic} from './mosaic.js?v=selection-1';
+import {createMosaic} from './mosaic.js?v=landscape-1';
 import {fetchFutebas,pagesMode} from './github-transport.js?v=event-order-1';
 import {configurePlayerSandbox} from './player-policy.js?v=2';
 import {createLeagueView} from './leagues-ui.js?v=17';
@@ -92,7 +92,7 @@ function observeCards(){
 
 function heroItems(){return selectHighlights(state.sports);}
 function renderHero(){const items=heroItems();state.hero=Math.min(state.hero,Math.max(0,items.length-1));const e=items[state.hero%items.length];if(!e){$('#hero').hidden=true;return;}$('#hero').hidden=false;$('#hero-title').innerHTML=`${escape(e.teams.home.name.toUpperCase())} <small>×</small><br>${escape(e.teams.away.name.toUpperCase())}`;$('#hero-meta').innerHTML=`${escape(e.competition||'FUTEBOL').toUpperCase()} <span>•</span> DESTAQUE DA GRADE`;$('#hero-info').innerHTML=`<span class="state">${escape(status(e))}</span><span>${escape(date(e))} · ${escape(time(e))}</span><span>${escape(e.embeds?.[0]?.provider||'Consultar')}</span><span class="quality">${escape(e.embeds?.[0]?.quality||'TV')}</span>`;$('#hero-crest').innerHTML=`${crest(e.teams.home)}<span class="versus">VS</span>${crest(e.teams.away)}`;$('#hero-save').innerHTML=`<span>${state.favorites.has(key(e))?'✓':'＋'}</span> Minha lista`;$('#hero-save').setAttribute('aria-pressed',state.favorites.has(key(e)));$('#hero-pagination').innerHTML=items.map((x,i)=>`<button class="${i===state.hero?'active':''}" data-hero="${i}" aria-label="Destacar ${escape(title(x))}" aria-pressed="${i===state.hero}"></button>`).join('');$('.hero-side span').textContent=`0${state.hero+1} / 0${items.length}`;}
-function navigate(view){heroLastChange=Date.now();state.view=view;state.category='all';state.status='all';state.competition='all';state.date='';state.query='';syncInputs();history.replaceState(null,'','#'+view);render();if(view==='agenda')void refreshScores();window.scrollTo({top:0,behavior:'smooth'});}
+function navigate(view){heroLastChange=Date.now();state.view=view;state.category='all';state.status='all';state.competition='all';state.date='';state.query='';syncInputs();history.replaceState(null,'','#'+view);render();if(view==='mosaico')void mosaic.enterFullscreen();if(view==='agenda')void refreshScores();window.scrollTo({top:0,behavior:'smooth'});}
 function syncInputs(){$('#search').value=state.query;$('#status').value=state.status;$('#competition').value=state.competition;$('#date').value=state.date;}
 function reset(){state.category='all';state.query='';state.status='all';state.competition='all';state.date='';if(state.view==='lista')state.view='inicio';syncInputs();render();}
 function updatePlayerSave(){if(state.selected)$('#player-save').textContent=(state.favorites.has(key(state.selected))?'✓':'＋')+' Minha lista';}
