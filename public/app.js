@@ -1,4 +1,4 @@
-import {createMosaic} from './mosaic.js?v=principal-1';
+import {createMosaic} from './mosaic.js?v=audio-help-1';
 import {fetchFutebas,pagesMode} from './github-transport.js?v=event-order-1';
 import {configurePlayerSandbox} from './player-policy.js?v=2';
 import {createLeagueView} from './leagues-ui.js?v=17';

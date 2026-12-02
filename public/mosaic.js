@@ -23,7 +23,16 @@ export function createMosaic(root, {title, time, status, eventDate}) {
     <div class="mx-layout"><div class="mx-stage"></div>
     <aside class="mx-panel"><div class="mx-panel-head"><h2>Suas telas</h2><span class="mx-count"></span></div>
     <div class="mx-selection"></div><label class="mx-size" hidden>Tamanho do jogo principal <input type="range" min="48" max="78" value="62"></label>
-    <button type="button" class="mx-start"></button><p class="mx-hint" role="status"></p>
+    <button type="button" class="mx-start"></button>
+    <details class="mx-audio-help" open>
+      <summary>Como ouvir só um jogo</summary>
+      <ol>
+        <li>Clique em <strong>Reproduzir mosaico</strong>.</li>
+        <li>Deixe o volume ligado no jogo que você quer ouvir.</li>
+        <li>Nos outros jogos, silencie <strong>cada vídeo manualmente</strong> pelo ícone de alto-falante do próprio player.</li>
+      </ol>
+      <p>Se os controles estiverem ocultos, passe o mouse sobre o vídeo ou toque na tela.</p>
+    </details>
     <div class="mx-search"><label>Adicionar jogos<input type="search" placeholder="Buscar na grade"></label></div>
     <div class="mx-options"></div></aside></div>`;
   const get = selector => root.querySelector(selector);
@@ -121,7 +130,6 @@ export function createMosaic(root, {title, time, status, eventDate}) {
         tile.audible = false;
       }
     }
-    let manual = false;
     for (const [id, game] of picked) {
       let tile = tiles.get(id);
       if (!tile) {
@@ -153,7 +161,6 @@ export function createMosaic(root, {title, time, status, eventDate}) {
       }
       if (tile.player && tile.audible !== (audioId === id)) tile.player.setAudible(audioId === id);
       tile.audible = audioId === id;
-      manual ||= tile.player?.audioMode === 'manual';
       const row = node('div','mx-row'), actions = node('div','mx-actions');
       const name = title(game);
       tile.expand = button('Ampliar', 'Ampliar ' + name, () => expandTile(id));
@@ -175,7 +182,6 @@ export function createMosaic(root, {title, time, status, eventDate}) {
     const start = get('.mx-start');
     start.disabled = picked.size < 2;
     start.textContent = playing ? 'Parar transmissões' : 'Reproduzir mosaico';
-    get('.mx-hint').textContent = manual ? 'Ajuste o som dos players externos nos controles de cada vídeo.' : '';
     options();
   }
 

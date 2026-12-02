@@ -225,6 +225,18 @@
 .mx-logos { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2vw, 28px); }
 .mx-logos img { width: clamp(25px, 6vw, 80px); height: clamp(32px, 7vw, 90px); object-fit: contain; filter: drop-shadow(0 3px 5px #0008); }
 .mx-hint { margin: 8px 0; }
+.mx-audio-help {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--mx-edge);
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.mx-audio-help summary { color: var(--mx-bright); cursor: pointer; font-weight: 700; }
+.mx-audio-help ol { margin: 8px 0; padding-inline-start: 20px; }
+.mx-audio-help li + li { margin-top: 4px; }
+.mx-audio-help p { margin: 8px 0 0; }
 @media (min-width: 551px) {
   .mx-stage[data-count]:has(.is-focus) {
     grid-template-columns: minmax(0,var(--mx-focus-width,62%)) minmax(0,1fr);
